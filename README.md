@@ -1,15 +1,15 @@
 # AI News Feed
 
-A daily, taste-aware AI news digest for one specific reader (Dejan).
+A weekly, taste-aware AI news digest for one specific reader (Dejan).
 
-Each morning at **08:00 Europe/Belgrade**, a GitHub Action fetches fresh items
-from Reddit, Hacker News, Substack, lab/tooling blogs, and arXiv; ranks them
-against a personal taste profile + accumulated 👍/👎 history using Claude;
-picks **at most six**, and emails them via Hostinger SMTP.
+Each Monday morning at **08:00 Europe/Belgrade**, a GitHub Action fetches the
+week's items from Reddit, Hacker News, Substack, lab/tooling blogs, and arXiv;
+ranks them against a personal taste profile + accumulated 👍/👎 history using
+Claude; picks **at most six**, and emails them via Hostinger SMTP.
 
 Each item has **Up / Down** buttons that open your mail client with a
 prefilled subject. Just hit send. A second action polls the inbox via IMAP
-every 6 hours, parses the votes, and folds them into tomorrow's ranking.
+every 6 hours, parses the votes, and folds them into next week's ranking.
 
 The taste profile lives in [`data/taste-profile.md`](data/taste-profile.md) — fully
 human-editable. The feedback log lives in
@@ -90,13 +90,13 @@ Same screen, **Variables** tab — most have sensible defaults but
 
 ### 5. Trigger a dry run from the Actions tab
 
-GitHub → **Actions → Daily AI digest → Run workflow** with `dry_run = true`.
+GitHub → **Actions → Weekly AI digest → Run workflow** with `dry_run = true`.
 This builds the digest without sending. Look at the uploaded `digest-dry-run`
 artifact to inspect the HTML before going live.
 
 ### 6. Schedule kicks in automatically
 
-After a successful dry run, the daily cron fires at **06:00 UTC**
+After a successful dry run, the weekly cron fires every Monday at **06:00 UTC**
 (08:00 Belgrade) and the feedback sync runs every 6 hours.
 
 ---
@@ -135,9 +135,9 @@ Tap → send → done. The `feedback-sync` workflow polls every 6 hours, parses
 those subjects, appends to `data/taste-feedback.jsonl`, marks the messages
 read, and moves them to a `AI-Feedback-Processed` folder in your mailbox.
 
-Tomorrow's ranking prompt includes a summary of recent upvotes and downvotes,
+The next ranking prompt includes a summary of recent upvotes and downvotes,
 so the editorial taste evolves continuously. You can also leave a free-text
-note in the body — it gets folded into the feedback log.
+note in the body; it gets folded into the feedback log.
 
 ---
 
@@ -150,7 +150,7 @@ Two files do the heavy lifting:
 - **[`config.yaml`](config.yaml)** — sources, subreddits, RSS feeds, keyword filters,
   thresholds. Add or remove feeds whenever you find new signal.
 
-After editing, push to `main`. Next morning's digest uses the new config.
+After editing, push to `main`. Next Monday's digest uses the new config.
 
 ---
 
@@ -159,7 +159,7 @@ After editing, push to `main`. Next morning's digest uses the new config.
 ```
 AI-news-feed/
 ├── .github/workflows/
-│   ├── daily-digest.yml         # 06:00 UTC daily; manual run + dry-run option
+│   ├── weekly-digest.yml        # 06:00 UTC Mondays; manual run + dry-run option
 │   └── feedback-sync.yml        # every 6h; pulls 👍/👎 replies via IMAP
 ├── data/
 │   ├── taste-profile.md         # YOUR taste — edit freely
@@ -183,13 +183,13 @@ AI-news-feed/
 
 ## Cost estimate
 
-- **OpenAI gpt-4o-mini** ranking ≈ 60 candidates + prompt + JSON output
-  → roughly 6–10k tokens per day → **~$0.001–0.003/day** (~$1/year)
+- **OpenAI gpt-4o-mini** ranking ≈ 150 candidates + prompt + JSON output
+  → roughly 15 to 25k tokens per week → **~$0.003 to $0.008/week** (~$0.40/year)
 - **OpenAI gpt-4o** if you want richer "why this matters" lines
-  → **~$0.02–0.05/day** (~$10/year)
-- **Anthropic claude-sonnet** ≈ **~$0.05–0.15/day** (~$30/year) — best taste matching
-- **Gmail SMTP/IMAP** — free
-- **GitHub Actions** — well within the free tier (~2 minutes/day)
+  → **~$0.05 to $0.12/week** (~$6/year)
+- **Anthropic claude-sonnet** ≈ **~$0.12 to $0.35/week** (~$18/year); best taste matching
+- **Gmail SMTP/IMAP**: free
+- **GitHub Actions**: well within the free tier (~3 minutes/week)
 
 Total: pocket change at the gpt-4o-mini default.
 
@@ -199,6 +199,6 @@ Total: pocket change at the gpt-4o-mini default.
 
 - LinkedIn newsletter ingestion (forward-to-folder + IMAP parser)
 - Twitter/X via curated lists + RSSHub fallback
-- Weekly "best of the week" rollup with self-reflection on taste drift
+- Self-reflection on taste drift after each weekly digest
 - A tiny dashboard at `dejan-krstic.com/news` showing the running history
 - Auto-tuning of `taste-profile.md` from accumulated feedback (LLM-summarised PRs)

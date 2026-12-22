@@ -142,7 +142,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="ai-news-feed")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_digest = sub.add_parser("digest", help="build + send (or dry-run) the daily digest")
+    p_digest = sub.add_parser("digest", help="build + send (or dry-run) the weekly digest")
     p_digest.add_argument("--dry-run", action="store_true",
                           help="write HTML to out/ instead of sending")
     p_digest.set_defaults(func=cmd_digest)

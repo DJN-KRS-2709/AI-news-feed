@@ -35,7 +35,7 @@ jobs:
           MAIL_PASS: ${{ secrets.MAIL_PASS }}
         run: |
           if [ -z "$MAIL_USER" ] || [ -z "$MAIL_PASS" ]; then
-            echo "::warning::MAIL_USER/MAIL_PASS not set yet — feedback sync will skip."
+            echo "::warning::MAIL_USER/MAIL_PASS not set yet; feedback sync will skip."
             echo "Add them at: https://github.com/${{ github.repository }}/settings/secrets/actions"
           fi
 

@@ -1,10 +1,10 @@
-name: Daily AI digest
+name: Weekly AI digest
 
 on:
   schedule:
-    # 06:00 UTC = 08:00 Europe/Belgrade (drifts ±1h with DST — fine for a
-    # morning digest)
-    - cron: "0 6 * * *"
+    # 06:00 UTC Monday = 08:00 Europe/Belgrade (drifts ±1h with DST; fine for a
+    # Monday morning digest)
+    - cron: "0 6 * * 1"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -16,13 +16,13 @@ permissions:
   contents: write   # needed to commit updated seen-items.json back to the repo
 
 concurrency:
-  group: daily-digest
+  group: weekly-digest
   cancel-in-progress: false
 
 jobs:
   digest:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -51,7 +51,7 @@ jobs:
           [ -z "$MAIL_USER" ] && missing="$missing MAIL_USER"
           [ -z "$MAIL_PASS" ] && missing="$missing MAIL_PASS"
           if [ -n "$missing" ]; then
-            echo "::warning::Missing secrets:$missing — digest will skip cleanly."
+            echo "::warning::Missing secrets:$missing; digest will skip cleanly."
             echo "Add them at: https://github.com/${{ github.repository }}/settings/secrets/actions"
           fi
 
@@ -82,7 +82,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "no state changes to commit"
           else
-            git commit -m "chore: update seen-items after daily digest"
+            git commit -m "chore: update seen-items after weekly digest"
             git push
           fi
 

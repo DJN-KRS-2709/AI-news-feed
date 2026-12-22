@@ -4,7 +4,7 @@ Used to send the very first digest before the GitHub Action with Claude API
 takes over. Picks are made by the assistant in chat (acting as the editor)
 and pasted in below; this script only handles fetch → match → render.
 
-After this, the daily Action does the same job autonomously via Claude.
+After this, the weekly Action does the same job autonomously via Claude.
 """
 from __future__ import annotations
 

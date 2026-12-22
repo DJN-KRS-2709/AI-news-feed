@@ -56,4 +56,4 @@ system for engineering squads). Both encode methodology as behavioural contracts
 - 6 items max, each one is a short headline + 1–2 sentence "why this matters for me"
 - Prefer **one strong item** over three weak ones — quality over completeness
 - Diversity across sources (don't give me 6 Reddit threads)
-- If nothing is good today, say so honestly. Don't pad.
+- If nothing is good this week, say so honestly. Don't pad.
