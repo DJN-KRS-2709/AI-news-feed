@@ -55,7 +55,7 @@ HTML_TEMPLATE = """<!doctype html>
 
         <tr><td style="padding:28px 32px 8px 32px;">
           <div style="font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;font-weight:600;">AI News Feed · {{ date_str }}</div>
-          <h1 style="margin:6px 0 0 0;font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-0.01em;">Today's six</h1>
+          <h1 style="margin:6px 0 0 0;font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-0.01em;">This week's six</h1>
           {% if editor_note %}
           <p style="margin:12px 0 0 0;font-size:14px;color:#475569;font-style:italic;">{{ editor_note }}</p>
           {% endif %}
@@ -88,9 +88,9 @@ HTML_TEMPLATE = """<!doctype html>
 
         <tr><td style="padding:24px 32px 28px 32px;">
           <div style="border-top:1px solid #e2e8f0;padding-top:16px;font-size:12px;color:#64748b;line-height:1.5;">
-            Tap Up / Down on any item — your mail client will open with a prefilled subject. Just hit send. Feedback gets folded into tomorrow's taste profile automatically.
+            Tap Up / Down on any item. Your mail client will open with a prefilled subject. Just hit send. Feedback gets folded into next week's taste profile automatically.
             <br><br>
-            Sources scanned: Reddit, Hacker News, Substack, lab + tooling blogs, arXiv. Total candidates today: {{ total_candidates }}.
+            Sources scanned: Reddit, Hacker News, Substack, lab + tooling blogs, arXiv. Total candidates this week: {{ total_candidates }}.
           </div>
         </td></tr>
 
@@ -115,9 +115,9 @@ def render_html(picks: list[RankedItem], total_candidates: int,
     now = datetime.now(TZ)
     date_str = now.strftime("%a %b %d, %Y")
     if picks:
-        subject = f"AI digest · {now.strftime('%a %b %d')} · {picks[0].item.title[:60]}"
+        subject = f"AI weekly digest · {now.strftime('%a %b %d')} · {picks[0].item.title[:60]}"
     else:
-        subject = f"AI digest · {now.strftime('%a %b %d')} · quiet day"
+        subject = f"AI weekly digest · {now.strftime('%a %b %d')} · quiet week"
 
     env = _build_env()
     template = env.from_string(HTML_TEMPLATE)
@@ -135,7 +135,7 @@ def render_html(picks: list[RankedItem], total_candidates: int,
 def render_plaintext(picks: list[RankedItem], feedback_to: str,
                      editor_note: str = "") -> str:
     """Plaintext fallback for clients that don't render HTML."""
-    lines = ["AI News Feed — today's six", ""]
+    lines = ["AI News Feed: this week's six", ""]
     if editor_note:
         lines += [editor_note, ""]
     for i, r in enumerate(picks, 1):

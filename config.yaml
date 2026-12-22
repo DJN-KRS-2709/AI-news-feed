@@ -1,13 +1,14 @@
 # AI News Feed — source configuration
 # Edit freely; the digest will use whatever's enabled here.
 
-# How far back to look for items each run
-lookback_hours: 36
+# How far back to look for items each run (8 days: a full week plus a day of buffer)
+lookback_hours: 192
 
 # Subreddits — fetched via free Reddit JSON API (no auth)
-# Top of "day" view, filtered by score + comment count
+# Top of "week" view, filtered by score + comment count
 reddit:
   enabled: true
+  time_filter: week
   subreddits:
     - ClaudeAI
     - cursor
@@ -20,12 +21,13 @@ reddit:
     - SaaS
     - startups
   min_score: 25
-  limit_per_sub: 12
+  limit_per_sub: 20
 
-# Hacker News — Algolia front-page API, filtered by AI/PM keywords
+# Hacker News — Algolia search API, filtered by AI/PM keywords
 hackernews:
   enabled: true
   min_points: 60
+  hits_per_page: 200
   keywords:
     - "AI"
     - "LLM"
@@ -43,9 +45,10 @@ hackernews:
     - "PM"
     - "product management"
 
-# RSS feeds — Substack newsletters + company blogs
+# RSS feeds: Substack newsletters + company blogs
 rss:
   enabled: true
+  max_entries: 50
   feeds:
     # Product & strategy thinking
     - name: "Lenny's Newsletter"
@@ -84,7 +87,8 @@ arxiv:
   categories:
     - cs.AI
     - cs.CL
-  max_per_run: 3
+  max_per_run: 5
+  max_results: 40
   keywords:
     - "agent"
     - "tool use"

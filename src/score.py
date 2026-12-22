@@ -1,6 +1,6 @@
 """LLM-based ranking + summarization.
 
-Ranks the day's items against the taste profile and accumulated feedback,
+Ranks the week's items against the taste profile and accumulated feedback,
 then returns the top N with a personalised "why this matters" line each.
 
 Provider-pluggable: defaults to OpenAI (gpt-4o-mini), but can use Anthropic
@@ -24,7 +24,7 @@ log = logging.getLogger(__name__)
 
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-5"
-MAX_CANDIDATES = 60          # cap before sending to the model
+MAX_CANDIDATES = 150         # cap before sending to the model (weekly pool)
 MAX_OUTPUT_TOKENS = 4000
 
 
@@ -65,9 +65,9 @@ def _summarize_feedback(feedback: list[dict]) -> str:
     return "\n".join(lines)
 
 
-SYSTEM_PROMPT = """You are the editor of a daily AI news digest tailored for one
+SYSTEM_PROMPT = """You are the editor of a weekly AI news digest tailored for one
 specific reader: Dejan Krstic. Your job is to pick the 6 most valuable items
-from a candidate pool, ranked by how much they help him in his actual work.
+from this week's candidate pool, ranked by how much they help him in his actual work.
 
 Be ruthless. Quality over quantity. If only 3 items deserve to be there, return
 3. Never pad. Never include items just to fill a slot.
@@ -76,7 +76,7 @@ Diversity matters: don't pick 6 items from the same source if other strong
 items exist. Prefer items that meaningfully differ in angle (tooling vs craft
 vs strategy vs research).
 
-You will output STRICT JSON only — no prose, no markdown, no code fences.
+You will output STRICT JSON only: no prose, no markdown, no code fences.
 Schema:
 
 {
@@ -88,7 +88,7 @@ Schema:
       "why": "<1-2 sentences, max 240 chars, written TO Dejan, second person, explain WHY this matters for his work>"
     }
   ],
-  "editor_note": "<optional 1-sentence note if today's pool is weak or unusual; empty string otherwise>"
+  "editor_note": "<optional 1-sentence note if this week's pool is weak or unusual; empty string otherwise>"
 }
 """
 
@@ -114,7 +114,7 @@ def _build_user_prompt(items: list[Item], max_items: int,
 
 {feedback_summary}
 
-# Today's candidate pool ({len(items)} items)
+# This week's candidate pool ({len(items)} items)
 
 ```json
 {json.dumps(candidates, ensure_ascii=False, indent=2)}
@@ -123,7 +123,7 @@ def _build_user_prompt(items: list[Item], max_items: int,
 # Task
 
 Pick the top {max_items} items (or fewer if the pool is weak) for Dejan's
-digest today. Rank by how much they help him *do his work* — building,
+weekly digest. Rank by how much they help him *do his work*: building,
 teaching, coaching, prototyping, leading.
 
 Return JSON only, matching the schema in the system prompt.
@@ -187,7 +187,7 @@ def rank_items(items: list[Item], max_items: int = 6,
     Model can be overridden via OPENAI_MODEL / ANTHROPIC_MODEL.
     """
     if not items:
-        return [], "No fresh items in any feed today."
+        return [], "No fresh items in any feed this week."
 
     provider = os.environ.get("LLM_PROVIDER", "openai").lower()
 

@@ -46,10 +46,14 @@ def fetch_reddit(config: dict, lookback_hours: int) -> list[Item]:
         return []
     items: list[Item] = []
     min_score = config.get("min_score", 25)
-    limit = config.get("limit_per_sub", 10)
+    limit = config.get("limit_per_sub", 20)
+    time_filter = config.get("time_filter", "week")
 
     for sub in config.get("subreddits", []):
-        url = f"https://www.reddit.com/r/{sub}/top.json?t=day&limit={limit}"
+        url = (
+            f"https://www.reddit.com/r/{sub}/top.json"
+            f"?t={time_filter}&limit={limit}"
+        )
         try:
             r = requests.get(url, headers={"User-Agent": USER_AGENT},
                              timeout=HTTP_TIMEOUT)
@@ -107,12 +111,13 @@ def fetch_hackernews(config: dict, lookback_hours: int) -> list[Item]:
         return []
     min_points = config.get("min_points", 50)
     keywords = config.get("keywords", [])
+    hits_per_page = int(config.get("hits_per_page", 200))
 
     cutoff_ts = int((_now_utc() - timedelta(hours=lookback_hours)).timestamp())
     url = (
         "https://hn.algolia.com/api/v1/search_by_date"
         f"?tags=story&numericFilters=points>={min_points},created_at_i>{cutoff_ts}"
-        "&hitsPerPage=80"
+        f"&hitsPerPage={hits_per_page}"
     )
     try:
         r = requests.get(url, headers={"User-Agent": USER_AGENT},
@@ -183,7 +188,8 @@ def fetch_rss(config: dict, lookback_hours: int) -> list[Item]:
             log.warning("rss %s parse error: %s", name, parsed.bozo_exception)
             continue
 
-        for entry in parsed.entries[:25]:
+        max_entries = int(feed.get("max_entries", config.get("max_entries", 50)))
+        for entry in parsed.entries[:max_entries]:
             published = None
             for attr in ("published", "updated", "created"):
                 v = entry.get(attr)
@@ -229,7 +235,8 @@ def fetch_arxiv(config: dict, lookback_hours: int) -> list[Item]:
         return []
     cats = config.get("categories", [])
     keywords = config.get("keywords", [])
-    max_per_run = config.get("max_per_run", 3)
+    max_per_run = config.get("max_per_run", 5)
+    max_results = int(config.get("max_results", 40))
     if not cats:
         return []
 
@@ -237,26 +244,32 @@ def fetch_arxiv(config: dict, lookback_hours: int) -> list[Item]:
     kw_query = "+AND+(" + "+OR+".join(f"all:%22{quote_plus(k)}%22"
                                        for k in keywords) + ")" if keywords else ""
     url = (
-        "http://export.arxiv.org/api/query?"
+        "https://export.arxiv.org/api/query?"
         f"search_query={cat_query}{kw_query}"
-        "&sortBy=submittedDate&sortOrder=descending&max_results=15"
+        f"&sortBy=submittedDate&sortOrder=descending&max_results={max_results}"
     )
 
     try:
-        parsed = feedparser.parse(url, agent=USER_AGENT)
+        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=45)
+        r.raise_for_status()
+        parsed = feedparser.parse(r.content)
     except Exception as e:
         log.warning("arxiv failed: %s", e)
         return []
+    if parsed.bozo and not parsed.entries:
+        log.warning("arxiv parse error: %s", parsed.bozo_exception)
+        return []
 
     items: list[Item] = []
-    for entry in parsed.entries[:max_per_run * 3]:
+    for entry in parsed.entries:
         published = None
         if entry.get("published"):
             try:
                 published = dateparser.parse(entry["published"])
             except Exception:
                 pass
-        if not _within_window(published, lookback_hours * 2):  # papers move slower
+        # Papers can take a day or two to surface; keep a small extra window.
+        if not _within_window(published, lookback_hours + 48):
             continue
 
         title = re.sub(r"\s+", " ", entry.get("title", "")).strip()
@@ -287,7 +300,7 @@ def fetch_arxiv(config: dict, lookback_hours: int) -> list[Item]:
 
 def fetch_all(config: dict) -> list[Item]:
     """Fetch from every enabled source. Each source is independent."""
-    lookback = int(config.get("lookback_hours", 36))
+    lookback = int(config.get("lookback_hours", 192))
     out: list[Item] = []
     out.extend(fetch_reddit(config.get("reddit", {}), lookback))
     out.extend(fetch_hackernews(config.get("hackernews", {}), lookback))
